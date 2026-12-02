@@ -171,7 +171,7 @@ public class ReservationRepository : IReservationRepository
                     h.ChangedBy.Name,
                     h.ChangedBy.LastName,
                     h.ChangedBy.Role.Name,
-                    h.ChangeDate,
+                    h.ChangeDate,   
                     h.Justification))
                 .ToListAsync(ct);
 

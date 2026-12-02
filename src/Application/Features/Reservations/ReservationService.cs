@@ -138,7 +138,7 @@ public class ReservationService(
                 var reservationResourceResult = ReservationResource.Create(
                     item.Quantity,
                     reservation.Id,
-                    resource.Id);
+                    resource.Id);  
 
                 if (reservationResourceResult.IsFailure)
                     return Result.Failure<ReservationResponse>(reservationResourceResult.Error);
@@ -539,7 +539,7 @@ public class ReservationService(
             id,
             userId,
             justification,
-            r => r.Reject(actingRole),
+            r => r.Reject(actingRole), 
             requirementOwnerShip: false,
             ct
         );
