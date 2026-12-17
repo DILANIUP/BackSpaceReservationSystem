@@ -10,4 +10,5 @@ public class SmtpSettings
     public string Password { get; set; } = null!;   // contraseña de aplicación
     public string FromEmail { get; set; } = null!;   // correo que aparece como remitente
     public string FromName { get; set; } = null!;    // nombre que aparece como remitente
+    public string? TestRecipient { get; set; }
 }

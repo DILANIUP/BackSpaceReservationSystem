@@ -30,7 +30,7 @@ public class SmtpEmailService : IEmailService
         );
     }
 
-    // Envío de correos HTML con archivos 
+    // Envío de correos HTML con archivos
     public async Task SendEmailAsync(
         string toEmail,
         string subject,
@@ -40,40 +40,32 @@ public class SmtpEmailService : IEmailService
     {
         using var client = new SmtpClient(_settings.Host, _settings.Port)
         {
-            Credentials = new NetworkCredential(
-                _settings.Username,
-                _settings.Password
-            ),
+            Credentials = new NetworkCredential(_settings.Username, _settings.Password),
             EnableSsl = true
         };
 
         using var message = new MailMessage
         {
-            From = new MailAddress(
-                _settings.FromEmail,
-                _settings.FromName
-            ),
+            From = new MailAddress(_settings.FromEmail, _settings.FromName),
             Subject = subject,
             Body = body,
             IsBodyHtml = true
         };
 
-        message.To.Add(toEmail);
+        // Si hay correo de pruebas, todo llega ahí; si no, al usuario real
+        var recipient = string.IsNullOrWhiteSpace(_settings.TestRecipient)
+            ? toEmail
+            : _settings.TestRecipient;
 
-        // Agrega los archivos adjuntos
+        message.To.Add(recipient);
+
         foreach (var file in attachments)
         {
             var stream = new MemoryStream(file.Content);
-
-            var attachment = new Attachment(
-                stream,
-                file.FileName,
-                file.ContentType
-            );
-
-            message.Attachments.Add(attachment);
+            message.Attachments.Add(new Attachment(stream, file.FileName, file.ContentType));
         }
 
         await client.SendMailAsync(message, ct);
     }
 }
+
