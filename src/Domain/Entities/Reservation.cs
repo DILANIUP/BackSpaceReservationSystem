@@ -7,7 +7,15 @@ namespace SpaceReservationSystem.Domain.Entities;
 
 public class Reservation : AuditableEntity
 {
-    private const int MinNoticeHours = 72;
+    private const int MinNoticeDays = 7;
+    private static DateTime TodayEcuador()
+    {
+        var id = OperatingSystem.IsWindows() ? "SA Pacific Standard Time" : "America/Guayaquil";
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(id);
+        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).Date;
+    }
+    private static bool HasEnoughNotice(DateTime date) =>
+        date.Date >= TodayEcuador().AddDays(MinNoticeDays);
 
     public ReservationSlot Slot { get; private set; } = null!;
     public string Reason { get; private set; } = null!;
@@ -57,7 +65,7 @@ public class Reservation : AuditableEntity
         if (slotResult.IsFailure)
             return Result.Failure<Reservation>(slotResult.Error);
 
-        if (date < DateTime.UtcNow.AddHours(MinNoticeHours))
+        if (!HasEnoughNotice(date))
             return Result.Failure<Reservation>(ReservationErrors.InsufficientNotice);
 
         return new Reservation(Guid.NewGuid(), slotResult.Value, reason.Trim(), userId, spaceId);
@@ -157,7 +165,7 @@ public class Reservation : AuditableEntity
         if (slotResult.IsFailure)
             return Result.Failure(slotResult.Error);
 
-        if (date < DateTime.UtcNow.AddHours(MinNoticeHours))
+        if (!HasEnoughNotice(date))
             return Result.Failure(ReservationErrors.InsufficientNotice);
 
         Slot = slotResult.Value;
@@ -177,7 +185,7 @@ public class Reservation : AuditableEntity
         if (slotResult.IsFailure)
             return Result.Failure(slotResult.Error);
 
-        if (date < DateTime.UtcNow.AddHours(MinNoticeHours))
+        if (!HasEnoughNotice(date))
             return Result.Failure(ReservationErrors.InsufficientNotice);
 
         Slot.UpdateFrom(slotResult.Value);

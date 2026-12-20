@@ -53,10 +53,9 @@ public static class ReservationErrors
 {
     public static readonly Error InvalidDate = new("Reservation.InvalidDate", "La fecha de la reserva no puede ser anterior a la fecha actual.");
     public static readonly Error InvalidTimeRange = new("Reservation.InvalidTimeRange", "La hora de finalización debe ser posterior a la hora de inicio.");
-    public static readonly Error OutsideAllowedHours = new("Reservation.OutsideAllowedHours", "Las reservas solo están permitidas entre las 7:00 y las 23:00.");
-    public static readonly Error InvalidReason = new("Reservation.InvalidReason", "El motivo de la reserva es obligatorio.");
+    public static readonly Error OutsideAllowedHours = new("Reservation.OutsideAllowedHours", "Los espacios solo se pueden reservar entre las 7:00 y las 16:00."); public static readonly Error InvalidReason = new("Reservation.InvalidReason", "El motivo de la reserva es obligatorio.");
     public static readonly Error InvalidUser = new("Reservation.InvalidUser", "El usuario no es válido.");
-    public static readonly Error InsufficientNotice = new("Reservation.InsufficientNotice", "Las reservas deben realizarse con al menos 72 horas de anticipación.");
+    public static readonly Error InsufficientNotice = new("Reservation.InsufficientNotice", "Las reservas deben realizarse con al menos 1 semana de anticipación.");
     public static readonly Error InvalidStatusTransition = new("Reservation.InvalidStatusTransition", "La reserva no puede cambiar al estado solicitado desde su estado actual.");
     public static readonly Error SlotAlreadyTaken = new("Reservation.SlotAlreadyTaken", "El espacio ya está reservado para ese horario.");
 }
