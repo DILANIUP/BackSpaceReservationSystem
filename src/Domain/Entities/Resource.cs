@@ -9,6 +9,7 @@ public class Resource : AuditableEntity
     public string? Description { get; private set; }
     public int AvailableQuantity { get; private set; }
     public bool Status { get; private set; }
+    public bool IsDeleted { get; private set; }
 
     public ICollection<ReservationResource> ReservationResources { get; private set; } = new List<ReservationResource>();
     public ICollection<Alert> Alerts { get; private set; } = new List<Alert>();
@@ -51,6 +52,13 @@ public class Resource : AuditableEntity
         Description = description?.Trim();
         AvailableQuantity = availableQuantity;
         return Result.Success();
+    }
+
+    // Borrado lógico: el registro se conserva para el historial de reservas y alertas.
+    public void Delete()
+    {
+        IsDeleted = true;
+        Status = false;
     }
 
     public Result Activate()

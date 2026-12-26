@@ -120,4 +120,22 @@ public class ResourceService
 
         return Result.Success();
     }
+
+    public async Task<Result> DeleteAsync(
+        Guid id,
+        CancellationToken ct = default)
+    {
+        var resource = await _resourceRepository.GetByIdAsync(id, ct);
+
+        if (resource is null)
+            return Result.Failure(
+                Error.NotFound("Resource", id.ToString()));
+
+        resource.Delete();
+        _resourceRepository.Update(resource);
+
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        return Result.Success();
+    }
 }

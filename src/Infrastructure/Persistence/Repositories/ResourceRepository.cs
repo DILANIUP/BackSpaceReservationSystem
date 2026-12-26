@@ -12,10 +12,10 @@ public class ResourceRepository : IResourceRepository
     public ResourceRepository(AppDbContext context) => _context = context;
 
     public async Task<Resource?> GetByIdAsync(Guid id, CancellationToken ct = default)
-        => await _context.Resources.FirstOrDefaultAsync(r => r.Id == id, ct);
+        => await _context.Resources.FirstOrDefaultAsync(r => r.Id == id && !r.IsDeleted, ct);
 
     public async Task<IEnumerable<Resource>> GetAllAsync(
-        CancellationToken ct = default) => await _context.Resources.ToListAsync(ct);
+        CancellationToken ct = default) => await _context.Resources.Where(r => !r.IsDeleted).ToListAsync(ct);
     public void Add(Resource resource) => _context.Resources.Add(resource);
 
     public void Update(Resource resource) => _context.Resources.Update(resource);

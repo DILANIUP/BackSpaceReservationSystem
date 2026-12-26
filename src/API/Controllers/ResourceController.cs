@@ -96,6 +96,20 @@ public class ResourceController : ControllerBase
         return NoContent();
     }
 
+    [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(
+        Guid id,
+        CancellationToken ct)
+    {
+        var result = await _resourceService.DeleteAsync(id, ct);
+
+        if (result.IsFailure)
+            return NotFound(result.Error);
+
+        return NoContent();
+    }
+
     [HttpPatch("{id:guid}/activate")]
     [Authorize(Roles = "Bienes,Admin")]
     public async Task<IActionResult> Activate(
