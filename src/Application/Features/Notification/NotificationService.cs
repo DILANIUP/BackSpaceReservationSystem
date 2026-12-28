@@ -7,10 +7,14 @@ public class NotificationService
 {
     private readonly INotificationRepository _notificationRepository;
 
+    private readonly IUnitOfWork _unitOfWork;
+
     public NotificationService(
-        INotificationRepository notificationRepository)
+        INotificationRepository notificationRepository,
+        IUnitOfWork unitOfWork)
     {
         _notificationRepository = notificationRepository;
+        _unitOfWork = unitOfWork;
     }
 
     public async Task<List<NotificationEntity>> GetByUserIdAsync(
@@ -35,6 +39,8 @@ public class NotificationService
         notification.MarkAsRead();
 
         _notificationRepository.Update(notification);
+
+        await _unitOfWork.SaveChangesAsync(ct);
 
         return true;
     }

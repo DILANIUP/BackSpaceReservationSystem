@@ -186,7 +186,7 @@ public class AlertService
             var notification = NotificationEntity.Create(
                 alert.CreatedBy.Value,
                 alert.Id,
-                $"Tu reporte fue atendido. {alert.ResolutionObservation}");
+                "Tu alerta fue resuelta");
 
             _notificationRepository.Add(notification);
         }
