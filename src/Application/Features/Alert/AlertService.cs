@@ -82,6 +82,16 @@ public class AlertService
         if (result.IsFailure)
             return Result.Failure<AlertResponse>(result.Error);
 
+        // Bienes y Admin reportan cualquier espacio o recurso; los demás,
+        // solo lo que pertenece a una misma reserva aprobada suya
+        if (_currentUserService.Role is not ("Bienes" or "Admin") &&
+            !await BelongsToOwnReservationAsync(resourceId, spaceId, ct))
+        {
+            return Result.Failure<AlertResponse>(new Error(
+                "Alert.TargetNotReserved",
+                "Solo puedes reportar el espacio o los recursos de una reserva aprobada tuya."));
+        }
+
         _alertRepository.Add(result.Value);
 
         // Notificar a Bienes
@@ -114,6 +124,42 @@ public class AlertService
 
         var name = await GetUserNameAsync(result.Value.CreatedBy, ct);
         return ToResponse(result.Value, name);
+    }
+
+    // Reservas del usuario actual para elegir qué reportar
+    public async Task<List<AlertReservationResponse>> GetMyReservationsAsync(
+        CancellationToken ct = default)
+    {
+        var userId = _currentUserService.UserId;
+
+        if (!userId.HasValue)
+            return new List<AlertReservationResponse>();
+
+        var reservations = await _alertRepository.GetApprovedReservationsAsync(userId.Value, ct);
+
+        return reservations.Select(r => new AlertReservationResponse(
+            r.Id,
+            r.Slot.Date,
+            r.Slot.StartTime,
+            r.Slot.EndTime,
+            r.Space is null ? null : new AlertTargetResponse(r.Space.Id, r.Space.Name),
+            r.ReservationResources
+                .Where(rr => !rr.Resource.IsDeleted)
+                .Select(rr => new AlertTargetResponse(rr.ResourceId, rr.Resource.Name))
+                .ToList()))
+            .ToList();
+    }
+
+    private async Task<bool> BelongsToOwnReservationAsync(
+        Guid? resourceId,
+        Guid? spaceId,
+        CancellationToken ct)
+    {
+        var reservations = await GetMyReservationsAsync(ct);
+
+        return reservations.Any(r =>
+            (spaceId is null || r.Space?.Id == spaceId) &&
+            (resourceId is null || r.Resources.Any(x => x.Id == resourceId)));
     }
 
     // Marca una alerta como resuelta

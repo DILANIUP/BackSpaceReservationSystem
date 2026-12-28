@@ -16,6 +16,11 @@ public interface IAlertRepository
     Task<List<Alert>> GetAllAsync(
         CancellationToken ct = default);
 
+    // Reservas aprobadas del usuario, con su espacio y recursos
+    Task<List<Reservation>> GetApprovedReservationsAsync(
+        Guid userId,
+        CancellationToken ct = default);
+
     void Add(Alert alert);
 
     void Update(Alert alert);

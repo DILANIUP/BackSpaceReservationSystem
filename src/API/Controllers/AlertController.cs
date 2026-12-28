@@ -34,6 +34,11 @@ public class AlertController : ControllerBase
         return Ok(alerts);
     }
 
+    // reservas aprobadas del usuario, para elegir qué reportar
+    [HttpGet("my-reservations")]
+    public async Task<IActionResult> GetMyReservations(CancellationToken ct)
+        => Ok(await _alertService.GetMyReservationsAsync(ct));
+
     // reportar una nueva incidencia (daño, mantenimiento)
     [HttpPost]
     [Authorize(Roles = "Student,Teacher,Coordinator,Vicerrector,Bienes,Admin")]

@@ -28,3 +28,18 @@ public record AlertResponse(
 public record ResolveAlertRequest(
     string Observation
 );
+
+// Reserva del usuario con lo que se puede reportar en ella
+public record AlertReservationResponse(
+    Guid ReservationId,
+    DateTime Date,
+    TimeSpan StartTime,
+    TimeSpan EndTime,
+    AlertTargetResponse? Space,
+    List<AlertTargetResponse> Resources
+);
+
+public record AlertTargetResponse(
+    Guid Id,
+    string Name
+);
