@@ -21,15 +21,13 @@ public class AuthService(
 )
 {
     // Dominio de tu compañera. Debe coincidir con el que arma el frontend
-    // (register.component.ts y el modal de user-list.ts).
+    // (el modal de user-list.ts).
     private const string InstitutionalDomain = "@unibe.edu.ec";
     private static readonly Regex NameRegex = new(@"^[\p{L}\s'.-]+$");
     private static readonly Regex PhoneRegex = new(@"^\d{10}$");
 
-    // Validaciones estrictas (de tu compañera) aplicadas a AMBOS caminos:
-    // registro público y creación por Admin. Así un Admin no puede crear
-    // usuarios con datos que el registro público rechazará.
-    private static (string Field, string Message)? ValidateRegister(RegisterRequest r, bool isAdminCreation = false)
+    // Validaciones al crear un usuario (solo lo hace el Admin).
+    private static (string Field, string Message)? ValidateRegister(RegisterRequest r)
     {
         var name = r.Name?.Trim() ?? "";
         if (name.Length < 3 || name.Length > 150 || !NameRegex.IsMatch(name))
@@ -54,13 +52,6 @@ public class AuthService(
         if (pwd.Length < 8 || !pwd.Any(char.IsLetter) || !pwd.Any(char.IsDigit))
             return ("Password", "La contraseña debe tener al menos 8 caracteres, una letra y un número.");
 
-        // Tuyo: solo el registro público se limita a Student/Teacher.
-        // El Admin puede crear cualquier rol.
-        if (!isAdminCreation &&
-            r.RequestedRole != RoleCode.Student &&
-            r.RequestedRole != RoleCode.Teacher)
-            return ("RequestedRole", "Selecciona Estudiante o Docente.");
-
         var careerRequired = r.RequestedRole is
             RoleCode.Student or RoleCode.Teacher or RoleCode.Coordinator;
 
@@ -70,12 +61,10 @@ public class AuthService(
         return null;
     }
 
-    // Lógica común de crear un usuario: la usan el registro público y la
-    // creación por Admin. Devuelve el usuario y su rol (el rol hace falta para el token).
     private async Task<Result<(Domain.Entities.User User, Role Role)>> CreateUserAsync(
-        RegisterRequest request, bool isAdminCreation, CancellationToken ct)
+        RegisterRequest request, CancellationToken ct)
     {
-        var invalid = ValidateRegister(request, isAdminCreation);
+        var invalid = ValidateRegister(request);
         if (invalid is not null)
             return Result.Failure<(Domain.Entities.User User, Role Role)>(
                 Error.Validation(invalid.Value.Field, invalid.Value.Message));
@@ -116,25 +105,11 @@ public class AuthService(
         return Result.Success((userResult.Value, role));
     }
 
-    // Registro público: delega en CreateUserAsync y además genera los tokens.
-    public async Task<Result<RegisterResponse>> RegisterAsync(RegisterRequest request, CancellationToken ct)
-    {
-        var created = await CreateUserAsync(request, isAdminCreation: false, ct);
-        if (created.IsFailure)
-            return Result.Failure<RegisterResponse>(created.Error);
-
-        var (user, role) = created.Value;
-        var accessToken = tokenService.GenerateAccessToken(user, role);
-        var refreshToken = tokenService.GenerateRefreshToken();
-
-        return new RegisterResponse(user.Id, accessToken, refreshToken);
-    }
-
     // Creación por Admin. No genera tokens (el Admin no se loguea como el
     // usuario nuevo), solo devuelve el id.
     public async Task<Result<Guid>> CreateByAdminAsync(RegisterRequest request, CancellationToken ct)
     {
-        var created = await CreateUserAsync(request, isAdminCreation: true, ct);
+        var created = await CreateUserAsync(request, ct);
         return created.IsFailure
             ? Result.Failure<Guid>(created.Error)
             : Result.Success(created.Value.User.Id);

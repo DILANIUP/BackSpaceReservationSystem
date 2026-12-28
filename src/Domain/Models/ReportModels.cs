@@ -27,6 +27,7 @@ public sealed record ReportResourceItem(string Name, int Quantity);
 // Fila tal como sale de la base
 public sealed record ReportSourceRow(
     Guid Id,
+    int TurnNumber,
     string RequesterName,
     string? RequesterLastName,
     DateTime Date,

@@ -29,6 +29,11 @@ public class ReservationController(ReservationService reservationService) : Cont
         return Ok(reservations);
     }
 
+    [HttpGet("mine/for-others")]
+    [Authorize(Roles = "Coordinator,Bienes,Admin")]
+    public async Task<IActionResult> GetCreatedForOthers(CancellationToken ct)
+        => Ok(await reservationService.GetCreatedForOthersAsync(GetUserId(), ct));
+
     [HttpGet("mine/activity")]
     public async Task<IActionResult> GetMyActivity([FromQuery] int limit = 5, CancellationToken ct = default)
     {

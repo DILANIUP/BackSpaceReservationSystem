@@ -57,6 +57,7 @@ public static class ReservationErrors
     public static readonly Error InvalidUser = new("Reservation.InvalidUser", "El usuario no es válido.");
     public static readonly Error InsufficientNotice = new("Reservation.InsufficientNotice", "Las reservas deben realizarse con al menos 1 semana de anticipación.");
     public static readonly Error InvalidStatusTransition = new("Reservation.InvalidStatusTransition", "La reserva no puede cambiar al estado solicitado desde su estado actual.");
+    public static readonly Error Expired = new("Reservation.Expired", "La reserva ya caduco: su fecha y hora pasaron.");
     public static readonly Error SlotAlreadyTaken = new("Reservation.SlotAlreadyTaken", "El espacio ya está reservado para ese horario.");
 }
 

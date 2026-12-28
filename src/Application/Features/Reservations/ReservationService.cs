@@ -152,7 +152,8 @@ public class ReservationService(
 
         return new ReservationResponse(
             reservation.Id, reservation.Slot.Date, reservation.Slot.StartTime, reservation.Slot.EndTime,
-            reservation.Reason, reservation.CurrentStatus.ToString(), reservation.UserId, reservation.SpaceId
+            reservation.Reason, reservation.CurrentStatus.ToString(), reservation.UserId, reservation.SpaceId,
+            Turn: reservation.TurnCode
         );
     }
 
@@ -263,7 +264,7 @@ public class ReservationService(
         var stats = (await reservationRepository.GetMineStatsAsync(userId, ct))
             .ToDictionary(s => s.ReservationId);
 
-        return reservations.Select(r =>
+        return reservations.Where(r => !r.IsExpired).Select(r =>
         {
             var known = stats.TryGetValue(r.Id, out var s);
 
@@ -283,6 +284,7 @@ public class ReservationService(
 
         return rows.Select(r => new ReservationActivityResponse(
             r.ReservationId,
+            Reservation.FormatTurn(r.TurnNumber),
             r.SpaceName,
             r.NewStatus.ToString(),
             FormatFullName(r.ChangedByName, r.ChangedByLastName),
@@ -320,8 +322,16 @@ public class ReservationService(
             reservations = await reservationRepository.GetByCareerAsync(coordinator.CareerId.Value, ct);
         }
 
-        return Result.Success(reservations.Select(ToResponse));
+        return Result.Success(Visible(reservations));
     }
+
+    // Reservas que este usuario creo a nombre de otra persona.
+    public async Task<IEnumerable<ReservationResponse>> GetCreatedForOthersAsync(Guid userId, CancellationToken ct)
+        => Visible(await reservationRepository.GetCreatedForOthersAsync(userId, ct));
+
+    // Ningun listado muestra reservas caducadas.
+    private static IEnumerable<ReservationResponse> Visible(IEnumerable<Reservation> reservations)
+        => reservations.Where(r => !r.IsExpired).Select(ToResponse);
 
     // NUEVO: bandeja del Vicerrector. A diferencia de GetByCareerAsync, acá no
     // hay ninguna rama por CareerId — el Vicerrector autoriza institucionalmente,
@@ -330,7 +340,7 @@ public class ReservationService(
     public async Task<Result<IEnumerable<ReservationResponse>>> GetForVicerrectorAsync(CancellationToken ct)
     {
         var reservations = await reservationRepository.GetForVicerrectorReviewAsync(ct);
-        return Result.Success(reservations.Select(ToResponse));
+        return Result.Success(Visible(reservations));
     }
 
     // NUEVO: bandeja de Bienes. A diferencia de GetByCareerAsync, sin filtro por carrera.
@@ -338,7 +348,7 @@ public class ReservationService(
     public async Task<Result<IEnumerable<ReservationResponse>>> GetForAssetsAsync(CancellationToken ct)
     {
         var reservations = await reservationRepository.GetForAssetsReviewAsync(ct);
-        return Result.Success(reservations.Select(ToResponse));
+        return Result.Success(Visible(reservations));
     }
 
     // NUEVO: se extrajo el mapeo Reservation -> ReservationResponse a un método
@@ -348,7 +358,8 @@ public class ReservationService(
     private static ReservationResponse ToResponse(Reservation r) => new(
         r.Id, r.Slot.Date, r.Slot.StartTime, r.Slot.EndTime,
         r.Reason, r.CurrentStatus.ToString(), r.UserId, r.SpaceId,
-        r.User?.Name, r.User?.Role?.Name, r.Space?.Name, r.User?.Career?.Name
+        r.User?.Name, r.User?.Role?.Name, r.Space?.Name, r.User?.Career?.Name,
+        Turn: r.TurnCode
     );
 
     // CAMBIO: antes devolvía un ReservationResponse "pelado" (ni siquiera traía
@@ -384,9 +395,8 @@ public class ReservationService(
                     h.ChangedBy?.Role?.Name))
                 .ToList(),
 
-            reservation.Voucher?.GenerationDate
-
-
+            reservation.Voucher?.GenerationDate,
+            reservation.TurnCode
         );
     }
 
@@ -475,7 +485,7 @@ public class ReservationService(
             voucherResult.Value.PdfFilePath, ct);
 
         //código de la reserva
-        var code = $"RSV-{reservation.Id.ToString("N")[..8].ToUpperInvariant()}";
+        var code = reservation.TurnCode;
 
         // Preparar el archivo
         var attachment = new EmailAttachment(
@@ -507,7 +517,8 @@ public class ReservationService(
 
         return new ReservationResponse(
             reservation.Id, reservation.Slot.Date, reservation.Slot.StartTime, reservation.Slot.EndTime,
-            reservation.Reason, reservation.CurrentStatus.ToString(), reservation.UserId, reservation.SpaceId
+            reservation.Reason, reservation.CurrentStatus.ToString(), reservation.UserId, reservation.SpaceId,
+            Turn: reservation.TurnCode
         );
     }
 
@@ -549,7 +560,7 @@ public class ReservationService(
             return result;
 
         // Código de la reserva
-        var code = $"RSV-{reservation.Id.ToString("N")[..8].ToUpperInvariant()}";
+        var code = reservation.TurnCode;
 
         // Datos que reemplazarán los marcadores de la plantilla
         var replacements = new Dictionary<string, string>
@@ -648,7 +659,8 @@ public class ReservationService(
 
         return new ReservationResponse(
             reservation.Id, reservation.Slot.Date, reservation.Slot.StartTime, reservation.Slot.EndTime, reservation.Reason,
-            reservation.CurrentStatus.ToString(), reservation.UserId, reservation.SpaceId
+            reservation.CurrentStatus.ToString(), reservation.UserId, reservation.SpaceId,
+            Turn: reservation.TurnCode
         );
     }
 }

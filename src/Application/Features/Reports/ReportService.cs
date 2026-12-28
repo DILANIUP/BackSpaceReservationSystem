@@ -72,7 +72,7 @@ public class ReportService(IReportRepository reportRepository)
     }
 
     private static ReportRowResponse ToRow(ReportSourceRow r) => new(
-        $"RSV-{r.Id.ToString("N")[..8].ToUpperInvariant()}",
+        SpaceReservationSystem.Domain.Entities.Reservation.FormatTurn(r.TurnNumber),
         string.Join(' ', new[] { r.RequesterName, r.RequesterLastName }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim())),
         r.Date.ToString("yyyy-MM-dd"), // sin convertir de zona: es un día de calendario
         r.StartTime.ToString(@"hh\:mm"),

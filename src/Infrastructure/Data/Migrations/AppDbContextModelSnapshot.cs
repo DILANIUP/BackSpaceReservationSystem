@@ -336,6 +336,12 @@ namespace SpaceReservationSystem.Migrations
                     b.Property<Guid?>("SpaceId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("TurnNumber")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("TurnNumber"));
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -348,6 +354,9 @@ namespace SpaceReservationSystem.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("SpaceId");
+
+                    b.HasIndex("TurnNumber")
+                        .IsUnique();
 
                     b.HasIndex("UserId");
 

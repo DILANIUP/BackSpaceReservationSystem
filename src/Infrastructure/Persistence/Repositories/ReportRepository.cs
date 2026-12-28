@@ -30,6 +30,7 @@ public class ReportRepository : IReportRepository
         return await query
             .Select(r => new ReportSourceRow(
                 r.Id,
+                r.TurnNumber,
                 r.User.Name,
                 r.User.LastName,
                 r.Slot.Date,
