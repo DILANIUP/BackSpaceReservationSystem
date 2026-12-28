@@ -28,7 +28,7 @@ logs/
 Thumbs.db
 
 # Ignorar migraciones de Entity Framework
-**/Migrations/*
+# Las migraciones se versionan para compartir el esquema
 
 global.json
 Storage/Vouchers/*.pdf
