@@ -81,6 +81,11 @@ public class ReportRepository : IReportRepository
         };
 
 
+        // Los borradores no se reportan. Excepcion: el rechazo del coordinador deja la
+        // reserva en borrador y debe seguir en su historial.
+        if (kind != ReportKind.CoordinatorHandled)
+            query = query.Where(r => r.CurrentStatus != ReservationStatus.Draft);
+
         if (f.From is { } from)
         {
             var fromUtc = ToUtcDay(from);
