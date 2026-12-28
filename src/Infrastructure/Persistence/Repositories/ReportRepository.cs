@@ -30,6 +30,7 @@ public class ReportRepository : IReportRepository
         return await query
             .Select(r => new ReportSourceRow(
                 r.Id,
+                r.TurnNumber,
                 r.User.Name,
                 r.User.LastName,
                 r.Slot.Date,
@@ -79,6 +80,11 @@ public class ReportRepository : IReportRepository
             _ => query.Where(r => false)
         };
 
+
+        // Los borradores no se reportan. Excepcion: el rechazo del coordinador deja la
+        // reserva en borrador y debe seguir en su historial.
+        if (kind != ReportKind.CoordinatorHandled)
+            query = query.Where(r => r.CurrentStatus != ReservationStatus.Draft);
 
         if (f.From is { } from)
         {

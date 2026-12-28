@@ -14,12 +14,6 @@ public sealed record RegisterRequest(
     Guid? CareerId = null
 );
 
-public sealed record RegisterResponse(
-    Guid UserId,
-    string AccessToken,
-    string RefreshToken
-);
-
 public sealed record LoginRequest(
     string Email,
     string Password

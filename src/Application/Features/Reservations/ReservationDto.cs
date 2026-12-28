@@ -24,7 +24,8 @@ public sealed record ReservationResponse(
     string? SpaceName = null,
     string? CareerName = null,
     bool CanDelete = false,
-    int? ResourceCount = null
+    int? ResourceCount = null,
+    string? Turn = null
 );
 // NUEVO
 public record ResourceAvailabilityResponse(
@@ -50,7 +51,8 @@ public sealed record ReservationDetailResponse(
     string? CareerName,
     List<ReservationResourceItemResponse> Resources,
     List<ReservationHistoryEntryResponse> History,
-    DateTime? VoucherGeneratedAt = null
+    DateTime? VoucherGeneratedAt = null,
+    string? Turn = null
 );
 
 public sealed record ReservationResourceItemResponse(
@@ -69,6 +71,7 @@ public sealed record ReservationHistoryEntryResponse(
 // NUEVO: un movimiento para el dashboard de Student/Teacher.
 public sealed record ReservationActivityResponse(
     Guid ReservationId,
+    string Turn,
     string? SpaceName,
     string NewStatus,
     string ChangedByName,

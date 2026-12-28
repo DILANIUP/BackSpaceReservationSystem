@@ -94,6 +94,15 @@ public class ReservationRepository : IReservationRepository
     .ToListAsync(ct);
 
 
+    public async Task<IEnumerable<Reservation>> GetCreatedForOthersAsync(Guid creatorId, CancellationToken ct = default)
+        => await _context.Reservations
+            .Include(r => r.User).ThenInclude(u => u.Role)
+            .Include(r => r.User).ThenInclude(u => u.Career)
+            .Include(r => r.Space)
+            .Where(r => r.CreatedBy == creatorId && r.UserId != creatorId)
+            .OrderByDescending(r => r.Slot.Date)
+            .ToListAsync(ct);
+
     public async Task<IEnumerable<Reservation>> GetAllExcludingDraftAsync(CancellationToken ct = default)
  => await _context.Reservations
      .Include(r => r.User).ThenInclude(u => u.Role)
@@ -121,7 +130,12 @@ public class ReservationRepository : IReservationRepository
             .Where(r => r.CurrentStatus == ReservationStatus.PendingVicerrector
                 || r.CurrentStatus == ReservationStatus.PendingAssets
                 || r.CurrentStatus == ReservationStatus.Approved
-                || r.CurrentStatus == ReservationStatus.Rejected)
+                || r.CurrentStatus == ReservationStatus.Rejected
+                // Canceladas que el Vicerrector ya habia autorizado.
+                || (r.CurrentStatus == ReservationStatus.Cancelled
+                    && r.ReservationHistories.Any(h =>
+                        h.PreviousStatus == ReservationStatus.PendingVicerrector
+                        && h.NewStatus == ReservationStatus.PendingAssets)))
             .OrderByDescending(r => r.Slot.Date)
             .ToListAsync(ct);
 
@@ -131,7 +145,12 @@ public class ReservationRepository : IReservationRepository
             .Include(r => r.User).ThenInclude(u => u.Career)
             .Include(r => r.Space)
             .Where(r => r.CurrentStatus == ReservationStatus.PendingAssets
-                || r.CurrentStatus == ReservationStatus.Approved)
+                || r.CurrentStatus == ReservationStatus.Approved
+                // Canceladas que ya habian llegado a Bienes, para constancia.
+                || (r.CurrentStatus == ReservationStatus.Cancelled
+                    && r.ReservationHistories.Any(h =>
+                        h.NewStatus == ReservationStatus.PendingAssets
+                        || h.NewStatus == ReservationStatus.Approved)))
             .OrderByDescending(r => r.Slot.Date)
             .ToListAsync(ct);
     public async Task<IEnumerable<Reservation>> GetByCareerAsync(Guid careerId, CancellationToken ct = default)
@@ -166,6 +185,7 @@ public class ReservationRepository : IReservationRepository
                 .Take(limit)
                 .Select(h => new ReservationActivityRow(
                     h.ReservationId,
+                    h.Reservation.TurnNumber,
                     h.Reservation.Space != null ? h.Reservation.Space.Name : null, // reservas solo de recursos: null
                     h.NewStatus,
                     h.ChangedBy.Name,

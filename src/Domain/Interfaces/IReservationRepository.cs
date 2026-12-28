@@ -16,6 +16,7 @@ public interface IReservationRepository
     Task<IEnumerable<Reservation>> GetByCareerAsync(Guid careerId, CancellationToken ct = default);
     // Busca reservas de un recurso para una fecha
     Task<IEnumerable<Reservation>> GetActiveByResourceAndDateAsync(Guid resourceId, DateTime date, CancellationToken ct = default);
+    Task<IEnumerable<Reservation>> GetCreatedForOthersAsync(Guid creatorId, CancellationToken ct = default);
     Task<IEnumerable<Reservation>> GetAllExcludingDraftAsync(CancellationToken ct = default);
     Task<IEnumerable<Reservation>> GetForVicerrectorReviewAsync(CancellationToken ct = default);
     Task<IEnumerable<Reservation>> GetForAssetsReviewAsync(CancellationToken ct = default);

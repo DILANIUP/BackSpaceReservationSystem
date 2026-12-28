@@ -11,6 +11,12 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
         builder.Property(r => r.Reason).IsRequired().HasMaxLength(500);
         builder.Property(r => r.CurrentStatus).IsRequired();
 
+        // La base numera las reservas; de ese numero sale el turno.
+        builder.Property(r => r.TurnNumber).UseIdentityByDefaultColumn();
+        builder.HasIndex(r => r.TurnNumber).IsUnique();
+        builder.Ignore(r => r.TurnCode);
+        builder.Ignore(r => r.IsExpired);
+
         builder.OwnsOne(r => r.Slot, slot =>
         {
             slot.Property(s => s.Date).HasColumnName("Date").IsRequired();

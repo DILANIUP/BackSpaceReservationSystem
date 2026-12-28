@@ -77,8 +77,8 @@ public class VoucherService(
     }
     private static void BuildPdf(Reservation reservation, string path)
     {
-        // Código corto: "RSV-" + primeros 8 caracteres del Id en mayúsculas (igual que el ticket del front).
-        var code = $"RSV-{reservation.Id.ToString("N")[..8].ToUpperInvariant()}";
+        // Turno de la reserva (el mismo que se ve en el front).
+        var code = reservation.TurnCode;
         var requester = $"{reservation.User.Name} {reservation.User.LastName}".Trim();
         var generatedAt = ToEcuadorTime(DateTime.UtcNow);
         var (statusText, statusFg, statusBg) = StatusStyle(reservation.CurrentStatus);

@@ -8,12 +8,13 @@ namespace SpaceReservationSystem.Domain.Entities;
 public class Reservation : AuditableEntity
 {
     private const int MinNoticeDays = 7;
-    private static DateTime TodayEcuador()
+    private static DateTime NowEcuador()
     {
         var id = OperatingSystem.IsWindows() ? "SA Pacific Standard Time" : "America/Guayaquil";
         var zone = TimeZoneInfo.FindSystemTimeZoneById(id);
-        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).Date;
+        return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone);
     }
+    private static DateTime TodayEcuador() => NowEcuador().Date;
     private static bool HasEnoughNotice(DateTime date) =>
         date.Date >= TodayEcuador().AddDays(MinNoticeDays);
 
@@ -21,6 +22,23 @@ public class Reservation : AuditableEntity
     public string Reason { get; private set; } = null!;
     public ReservationStatus CurrentStatus { get; private set; }
     public DateTime RequestDate { get; private set; }
+
+    // Numero correlativo que asigna la base; el turno (A01, C11...) sale de el.
+    public int TurnNumber { get; private set; }
+    public string TurnCode => FormatTurn(TurnNumber);
+
+    // 1 -> A01, 99 -> A99, 100 -> B01. Despues de Z99 vuelve a empezar en A01.
+    public static string FormatTurn(int number)
+    {
+        var index = Math.Max(number, 1) - 1;
+        return $"{(char)('A' + index / 99 % 26)}{index % 99 + 1:00}";
+    }
+
+    // Caducada: nunca llego a aprobarse y ya paso su hora de inicio.
+    public bool IsExpired =>
+        CurrentStatus is ReservationStatus.Draft or ReservationStatus.PendingCoordinator
+            or ReservationStatus.PendingVicerrector or ReservationStatus.PendingAssets
+        && Slot.Date.Date + Slot.StartTime < NowEcuador();
 
     public Guid UserId { get; private set; }
     public User User { get; private set; } = null!;
@@ -81,6 +99,9 @@ public class Reservation : AuditableEntity
     }
     public Result SubmitByRole(RoleCode actingRole)
     {
+        if (IsExpired)
+            return Result.Failure(ReservationErrors.Expired);
+
         if (CurrentStatus != ReservationStatus.Draft)
             return Result.Failure(ReservationErrors.InvalidStatusTransition);
 
@@ -101,6 +122,9 @@ public class Reservation : AuditableEntity
 
     public Result ElevatedToVicerrector()
     {
+        if (IsExpired)
+            return Result.Failure(ReservationErrors.Expired);
+
         if (CurrentStatus != ReservationStatus.PendingCoordinator)
             return Result.Failure(ReservationErrors.InvalidStatusTransition);
 
@@ -110,6 +134,9 @@ public class Reservation : AuditableEntity
 
     public Result ApproveByVicerrector()
     {
+        if (IsExpired)
+            return Result.Failure(ReservationErrors.Expired);
+
         if (CurrentStatus != ReservationStatus.PendingVicerrector)
             return Result.Failure(ReservationErrors.InvalidStatusTransition);
 
@@ -119,6 +146,9 @@ public class Reservation : AuditableEntity
 
     public Result AssignBySpaceManagement(Guid? spaceId = null)
     {
+        if (IsExpired)
+            return Result.Failure(ReservationErrors.Expired);
+
         if (CurrentStatus != ReservationStatus.PendingAssets)
             return Result.Failure(ReservationErrors.InvalidStatusTransition);
 
@@ -134,6 +164,9 @@ public class Reservation : AuditableEntity
 
     public Result Reject(RoleCode actingRole)
     {
+        if (IsExpired)
+            return Result.Failure(ReservationErrors.Expired);
+
         if (CurrentStatus is ReservationStatus.Approved or ReservationStatus.Rejected)
             return Result.Failure(ReservationErrors.InvalidStatusTransition);
 
