@@ -25,7 +25,9 @@ public sealed record ReservationResponse(
     string? CareerName = null,
     bool CanDelete = false,
     int? ResourceCount = null,
-    string? Turn = null
+    string? Turn = null,
+    // Cédula del solicitante: solo la llena el listado de Autorizaciones.
+    string? RequesterIdentification = null
 );
 // NUEVO
 public record ResourceAvailabilityResponse(

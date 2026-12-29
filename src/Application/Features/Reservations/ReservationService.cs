@@ -340,7 +340,12 @@ public class ReservationService(
     public async Task<Result<IEnumerable<ReservationResponse>>> GetForVicerrectorAsync(CancellationToken ct)
     {
         var reservations = await reservationRepository.GetForVicerrectorReviewAsync(ct);
-        return Result.Success(Visible(reservations));
+        // Aquí se necesita nombre completo y cédula para el filtro de solicitante.
+        return Result.Success(reservations.Where(r => !r.IsExpired).Select(r => ToResponse(r) with
+        {
+            RequesterName = r.User is null ? null : $"{r.User.Name} {r.User.LastName}".Trim(),
+            RequesterIdentification = r.User?.IdentificationNumber
+        }));
     }
 
     // NUEVO: bandeja de Bienes. A diferencia de GetByCareerAsync, sin filtro por carrera.
