@@ -22,7 +22,8 @@ public class ReservationService(
     IValidator<CreateReservationRequest> validator,
     VoucherService voucherService,
     ReservationAccessPolicy accessPolicy,
-    EmailService emailService
+    EmailService emailService,
+    INotificationRepository notificationRepository
 )
 {
     public async Task<Result<ReservationResponse>> CreateAsync(CreateReservationRequest request, Guid actingUserId, RoleCode actingRole, CancellationToken ct)
@@ -480,6 +481,7 @@ public class ReservationService(
 
         reservation.ReservationHistories.Add(historyResult.Value);
         reservationRepository.AddHistory(historyResult.Value);
+        AddResultNotifications(reservation, previousStatus, userId);
         await unitOfWork.SaveChangesAsync(ct);
 
         var voucherResult = await voucherService.GenerateAsync(new GenerateVoucherRequest(id), ct);
@@ -625,6 +627,48 @@ public class ReservationService(
         return Result.Success();
     }
 
+    // Campana: avisa al dueño (y a quien la creó a su nombre) cada avance de etapa
+    // y el resultado, menos a quien hizo la acción. Los pendientes por revisar
+    // no se guardan: el front los cuenta según el estado actual.
+    private void AddResultNotifications(Reservation reservation, ReservationStatus previousStatus, Guid actingUserId)
+    {
+        var result = reservation.CurrentStatus switch
+        {
+            ReservationStatus.PendingCoordinator => "pasó a revisión del Coordinador",
+            ReservationStatus.PendingVicerrector => "pasó a autorización del Vicerrectorado",
+            ReservationStatus.PendingAssets => "pasó a asignación de Bienes",
+            ReservationStatus.Approved => "fue aprobada",
+            ReservationStatus.Rejected => "fue rechazada",
+            ReservationStatus.Cancelled => "fue cancelada",
+            ReservationStatus.Draft when previousStatus != ReservationStatus.Draft => "fue devuelta a borrador",
+            _ => null
+        };
+        if (result is null)
+            return;
+
+        var turn = $"{reservation.TurnCode} del {reservation.Slot.Date:dd/MM/yyyy}";
+        var recipients = new Dictionary<Guid, string>();
+
+        // Al cancelar, se avisa a quienes ya la habían revisado.
+        if (reservation.CurrentStatus == ReservationStatus.Cancelled)
+        {
+            foreach (var h in reservation.ReservationHistories.Where(h => h.PreviousStatus
+                is ReservationStatus.PendingCoordinator
+                or ReservationStatus.PendingVicerrector
+                or ReservationStatus.PendingAssets))
+                recipients[h.ChangedById] = $"La reserva {turn} fue cancelada por el solicitante";
+        }
+
+        if (reservation.CreatedBy is { } creator && creator != reservation.UserId)
+            recipients[creator] = $"La reserva {turn} que creaste {result}";
+
+        recipients[reservation.UserId] = $"Tu reserva {turn} {result}";
+        recipients.Remove(actingUserId);
+
+        foreach (var (userId, message) in recipients)
+            notificationRepository.Add(Domain.Entities.Notification.CreateGeneral(userId, message));
+    }
+
     private async Task<Result<ReservationResponse>> TransitionAsync(
         Guid reservationId,
         Guid actingUserId,
@@ -660,6 +704,7 @@ public class ReservationService(
 
         reservation.ReservationHistories.Add(historyResult.Value);
         reservationRepository.AddHistory(historyResult.Value);
+        AddResultNotifications(reservation, previousStatus, actingUserId);
         await unitOfWork.SaveChangesAsync(ct);
 
         return new ReservationResponse(

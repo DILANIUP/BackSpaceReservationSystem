@@ -16,7 +16,7 @@ public class Notification : AuditableEntity
     private Notification(
         Guid id,
         Guid userId,
-        Guid alertId,
+        Guid? alertId,
         string message)
         : base(id)
     {
@@ -39,6 +39,10 @@ public class Notification : AuditableEntity
             alertId,
             message.Trim());
     }
+
+    // Aviso que no viene de una alerta (por ejemplo, sobre una reserva).
+    public static Notification CreateGeneral(Guid userId, string message)
+        => new(Guid.NewGuid(), userId, null, message);
 
     public void MarkAsRead()
     {
