@@ -323,7 +323,7 @@ public class ReservationService(
             reservations = await reservationRepository.GetByCareerAsync(coordinator.CareerId.Value, ct);
         }
 
-        return Result.Success(Visible(reservations));
+        return Result.Success(VisibleWithIdentification(reservations));
     }
 
     // Reservas que este usuario creo a nombre de otra persona.
@@ -333,6 +333,11 @@ public class ReservationService(
     // Ningun listado muestra reservas caducadas.
     private static IEnumerable<ReservationResponse> Visible(IEnumerable<Reservation> reservations)
         => reservations.Where(r => !r.IsExpired).Select(ToResponse);
+
+    // Las tablas de revisión muestran además la cédula del solicitante.
+    private static IEnumerable<ReservationResponse> VisibleWithIdentification(IEnumerable<Reservation> reservations)
+        => reservations.Where(r => !r.IsExpired)
+            .Select(r => ToResponse(r) with { RequesterIdentification = r.User?.IdentificationNumber });
 
     // NUEVO: bandeja del Vicerrector. A diferencia de GetByCareerAsync, acá no
     // hay ninguna rama por CareerId — el Vicerrector autoriza institucionalmente,
@@ -354,7 +359,12 @@ public class ReservationService(
     public async Task<Result<IEnumerable<ReservationResponse>>> GetForAssetsAsync(CancellationToken ct)
     {
         var reservations = await reservationRepository.GetForAssetsReviewAsync(ct);
-        return Result.Success(Visible(reservations));
+        // Nombre completo para mostrar las iniciales del solicitante.
+        return Result.Success(reservations.Where(r => !r.IsExpired).Select(r => ToResponse(r) with
+        {
+            RequesterName = r.User is null ? null : $"{r.User.Name} {r.User.LastName}".Trim(),
+            RequesterIdentification = r.User?.IdentificationNumber
+        }));
     }
 
     // NUEVO: se extrajo el mapeo Reservation -> ReservationResponse a un método
